@@ -49,7 +49,7 @@ The phone app (`android/`) is plain Java: `MainActivity` (screen), `MicService` 
 
 **Offline speech.** Vosk's small streaming Bangla model, run by sherpa-onnx with `modified_beam_search`. Every sentence gets a new
 stream that starts with the last half second again; resetting the old stream made the model miss the first words (word error
-36 % → 25 % on the same talks). Talk without a pause is cut after 16 s at its longest gap. A whisper of noise (−66 dB) is added,
+36 % → 25 % on the same talks, measured with an earlier set of voices). Talk without a pause is cut after 16 s at its longest gap. A whisper of noise (−66 dB) is added,
 because the model invents words on perfect silence.
 
 **Special words.** sherpa-onnx "hotwords", with the usual Bangla endings added (‑ের, ‑কে, ‑তে …). `ইউনিসেফ = UNICEF` in the list
@@ -83,7 +83,7 @@ Computer-made voices in a simulated room, measured in the build environment. Rea
 
 | Test | Result |
 |---|---|
-| Offline Bangla, long talks | about 25 % of the words wrong (synthetic voices); the model's makers report 17–33 % on public test sets |
+| Offline Bangla, long talks | 18–20 % of the words wrong (synthetic voices); the model's makers report 17–33 % on public test sets |
 | Speed of the offline engine on 2 server cores | 13–19 times faster than listening |
 | 16 voices, laptop microphone | 95 % of the lines with the right speaker while recording, 100 % after stopping |
 | 3 phones, 16 voices, one phone gone for 20 s | all 78 lines, 87–90 % while recording, 96–100 % after stopping |

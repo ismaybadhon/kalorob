@@ -51,8 +51,8 @@ If you chose offline yourself, it never switches to an online engine.
 
 ## What to expect
 
-Expect to correct the text. In our tests with computer-made Bangla voices the offline engine got about one word in four wrong;
-Chrome is usually better but we have no fair measurement of it. Voices are told apart well when people speak one after the other,
+Expect to correct the text. In our tests with computer-made Bangla voices the offline engine got about one word in five wrong;
+the makers of its speech model report 17 to 33 % for recordings of real people. Chrome is usually better but we have no fair measurement of it. Voices are told apart well when people speak one after the other,
 and badly when they talk over each other. All numbers here come from simulated meetings, so a real room will do worse.
 [HOW_IT_WORKS.md](HOW_IT_WORKS.md) has the measurements.
 
