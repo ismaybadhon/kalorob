@@ -25,4 +25,10 @@ tests/run.sh updates old           # these two need no test voices
 tests/run.sh                       # everything, about 35 minutes; the voices: tests/audio/README.md
 ```
 
+## Releasing
+
+Raise `version` in `package.json` (and `VERSION` in `desktop/page/app1.js`), write `kalorob.news` and `.github/release-notes.md`, then on GitHub: Actions, *Release*,
+*Run workflow*. It builds everything from the source and leaves a draft on the releases page; publishing it is a click. The file names must stay as they are:
+the website and the version check use them.
+
 By sending a change you agree that it is published under the GNU GPL 3.0 or later, like the rest.
