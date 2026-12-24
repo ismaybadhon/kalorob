@@ -1,0 +1,28 @@
+{
+  "name": "kalorob",
+  "version": "3.2.0",
+  "private": true,
+  "description": "Free Bangla and English transcription for Windows: live text, who said what, phone microphones, online meetings, Word export.",
+  "homepage": "https://ismaybadhon.github.io/kalorob/",
+  "repository": "github:ismaybadhon/kalorob",
+  "author": "Md Ismay Azam Badhon <ismaybadhon100@gmail.com> (https://ismaybadhon.github.io)",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "page": "node scripts/page.cjs",
+    "build": "node scripts/build.cjs",
+    "build:dev": "node scripts/build.cjs --dev",
+    "package": "node scripts/package.cjs"
+  },
+  "kalorob": {
+    "news": "Zoom, Google Meet ও Teams-এর মিটিংও লেখা যায়।"
+  },
+  "dependencies": {
+    "@fontsource-variable/anek-bangla": "5.3.1",
+    "lamejs": "1.2.1",
+    "resedit": "3.1.1"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.50.0",
+    "ws": "^8.18.0"
+  }
+}

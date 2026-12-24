@@ -1,0 +1,31 @@
+# Once a day: how often were the release files fetched so far? One entry a day goes to stats.json on the branch "stats";
+# the website draws the daily use from it. GitHub counts the fetches itself, this only writes the number down.
+name: Daily numbers
+on:
+  schedule:
+    - cron: '7 18 * * *'   # just after midnight in Dhaka
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: stats
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Add today's numbers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git init -q work && cd work
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          if git fetch -q --depth 1 origin stats; then git checkout -q -b stats FETCH_HEAD; else git checkout -q --orphan stats; fi
+          [ -f stats.json ] || echo '[]' > stats.json
+          sum() { gh api --paginate "repos/${REPO}/releases?per_page=100" --jq ".[] | select(.draft | not) | .assets[] | select(.name | test(\"$1\")) | .download_count" | awk '{s += $1} END {print s + 0}'; }
+          jq -c --arg day "$(TZ=Asia/Dhaka date -d yesterday +%F)" --argjson zip "$(sum '\\.zip$')" --argjson apk "$(sum '\\.apk$')" --argjson computers "$(sum '^first-run\\.json$')" --argjson checks "$(sum '^version\\.json$')" \
+            'map(select(.day != $day)) + [{day: $day, zip: $zip, apk: $apk, computers: $computers, checks: $checks}] | .[-800:]' stats.json > new.json
+          mv new.json stats.json; tail -c 300 stats.json
+          git add stats.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Numbers of $(TZ=Asia/Dhaka date -d yesterday +%F)" || exit 0
+          git push -q origin stats

@@ -1,0 +1,22 @@
+# Does it still build? Also makes Kalorob.exe for trying out (without the engine folder, see engine/README.md).
+name: Build
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.24', cache: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run build
+      - run: cd desktop && go vet ./... && go test ./...
+      - uses: actions/upload-artifact@v4
+        with: { name: Kalorob.exe, path: dist/Kalorob.exe, retention-days: 14 }

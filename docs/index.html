@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>কলরব: বাংলা কথা থেকে লেখা, কে বললেন সেটাসহ</title>
+<meta name="description" content="আলোচনা রেকর্ড করে, আর কে কী বললেন লিখে রাখে। বাংলা ও English, Zoom ও Google Meet-এর মিটিংসহ। বিনামূল্যের Windows অ্যাপ, ইন্টারনেট ছাড়াও চলে।">
+<meta name="author" content="Md Ismay Azam Badhon">
+<link rel="canonical" href="https://ismaybadhon.github.io/kalorob/">
+<link rel="alternate" hreflang="bn" href="https://ismaybadhon.github.io/kalorob/">
+<link rel="alternate" hreflang="en" href="https://ismaybadhon.github.io/kalorob/en/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="কলরব: বাংলা কথা থেকে লেখা, কে বললেন সেটাসহ">
+<meta property="og:description" content="আলোচনা রেকর্ড করে, আর কে কী বললেন লিখে রাখে। বিনামূল্যের Windows অ্যাপ।">
+<meta property="og:url" content="https://ismaybadhon.github.io/kalorob/">
+<meta property="og:image" content="https://ismaybadhon.github.io/kalorob/img/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2b3a9e">
+<link rel="icon" href="img/icon.png">
+<link rel="preload" href="fonts/anek-bangla-bn.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#main">মূল লেখায় যান</a>
+<header class="top wrap">
+  <a class="logo" href="./"><img src="img/icon.png" alt="" width="32" height="32">কলরব</a>
+  <nav aria-label="পাতার অংশ">
+    <a href="#start">শুরু</a>
+    <a href="#questions">প্রশ্ন</a>
+    <a href="https://github.com/ismaybadhon/kalorob">GitHub</a>
+    <a href="en/" hreflang="en" lang="en">English</a>
+  </nav>
+</header>
+
+<main id="main">
+<section class="hero" id="hero">
+  <canvas id="line" aria-hidden="true"></canvas>
+  <div class="hero-grid wrap">
+    <div>
+      <h1 class="word"><span id="word">কলরব</span></h1>
+      <p class="lead">আলোচনা চলুক।<br>কে কী বললেন, কলরব লিখে রাখবে।</p>
+      <p class="sub">বাংলা বা English কথা থেকে সাথে সাথে লেখা, বক্তার নামসহ। শেষে Word ফাইল। ইন্টারনেট ছাড়াও চলে।</p>
+      <div class="get">
+        <a class="btn" href="https://github.com/ismaybadhon/kalorob/releases/latest/download/Kalorob-Windows.zip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6.5 10 12 15.5 17.5 10M4 20.5h16"/></svg>Windows-এর জন্য নামান</a>
+        <p class="need">বিনামূল্যে, <span data-size>৫৮ MB</span>। ইনস্টল করতে হয় না। লাগে Windows 10 বা 11 আর Google Chrome।</p>
+        <p class="count" data-count hidden></p>
+      </div>
+    </div>
+    <div class="demo" id="demo">
+      <ol>
+        <li><span class="who s1" data-new="রহিমা আপা">অংশগ্রহণকারী ১</span><div class="txt">আগে আমরা সভায় যেতাম না।</div></li>
+        <li><span class="who s2">অংশগ্রহণকারী ২</span><div class="txt">এখন প্রতি মাসে যাই। নিজের কথাও বলি।</div></li>
+        <li><span class="who s1" data-new="রহিমা আপা">অংশগ্রহণকারী ১</span><div class="txt">পানির কলের প্রস্তাবটা তো পাস হয়েছে!</div></li>
+      </ol>
+      <p class="note">নাম একবার লিখলেই তাঁর সব লাইনে বদলে যায়। <button type="button" id="again">আবার দেখুন</button></p>
+    </div>
+  </div>
+</section>
+
+<section class="uses">
+  <div class="wrap">
+    <p>দলীয় আলোচনা। সাক্ষাৎকার। অফিসের মিটিং। ক্লাসের লেকচার। সমিতির সভা। সাংবাদিকের ইন্টারভিউ। দাদির মুখের গল্প।</p>
+    <p class="small">যেখানে অনেক কথা হয়, আর পরে কাউকে বসে বসে সব টাইপ করতে হয়, কলরব সেখানকার জন্য।</p>
+  </div>
+</section>
+
+<!-- film -->
+
+<section class="qa wrap" id="questions">
+  <article class="q">
+    <h2>অনেকে কথা বললে বুঝবে কে বলছেন?</h2>
+    <div class="a">
+      <p>বোঝে, কণ্ঠ শুনে। প্রথমে নাম দেয় অংশগ্রহণকারী ১, ২, ৩। আপনি একবার আসল নাম লিখলে তাঁর সব লাইনে বদলে যায়। রেকর্ড শেষ হলে পুরো আলোচনা আরেকবার মিলিয়ে দেখে, তখন বেশির ভাগ ভুল নিজেই ঠিক হয়ে যায়।</p>
+      <p>একজনের পর একজন বললে ভালো কাজ করে। কয়েকজন একসাথে বললে আলাদা করতে পারে না।</p>
+      <figure><img src="img/recording.webp" width="1920" height="1200" loading="lazy" alt="কলরবের পর্দা: বাঁ দিকে নামসহ লেখা, ডান দিকে বক্তাদের তালিকা, নিচে রেকর্ডের বোতাম"></figure>
+    </div>
+  </article>
+  <article class="q" id="meeting">
+    <h2>Zoom বা Google Meet-এর মিটিংও লেখে?</h2>
+    <div class="a">
+      <p>লেখে। মাইকের বোতাম থেকে “অনলাইন মিটিং” বাছুন, যেমন করেন তেমনই মিটিংয়ে যোগ দিন, তারপর রেকর্ড চাপুন। কম্পিউটার থেকে যা শোনা যায় আর আপনি যা বলেন, দুটোই লেখা হয়। Teams, কম্পিউটারের WhatsApp কল, এমনকি চলতে থাকা ভিডিওও।</p>
+      <p>মিটিংয়ে কোনো বট ঢোকে না, তাই অন্যরা টের পান না। শুরুতেই সবাইকে জানান, সম্মতি নিন।</p>
+      <figure class="dialog"><img src="img/meeting.webp" width="1240" height="1110" loading="lazy" alt="“অনলাইন মিটিং” বাছার জানালা, মিটিংয়ের শব্দ আর মাইকের দাগ নড়ছে"></figure>
+    </div>
+  </article>
+  <article class="q" id="phones">
+    <h2>বড় ঘরে ল্যাপটপের মাইক দূরের কথা ধরে না। তখন?</h2>
+    <div class="a">
+      <p>ফোনকে মাইক বানান। “কলরব মাইক” নামে ছোট একটা Android অ্যাপ আছে, zip-এর ভেতরেই। এক থেকে ছয়টি ফোন টেবিলে ছড়িয়ে রাখুন, ল্যাপটপের সাথে একই Wi-Fi-তে বা ফোনের হটস্পটে। যিনি বলছেন, তাঁর কাছের ফোনটার শব্দ নেওয়া হয়।</p>
+      <p>মাঝখানে Wi-Fi কেটে গেলে দুই মিনিট পর্যন্ত হারানো শব্দ পরে এসে জায়গামতো বসে। <a href="https://github.com/ismaybadhon/kalorob/releases/latest/download/Kalorob-Mic.apk">ফোনের অ্যাপটি আলাদা করে নামান</a>।</p>
+      <figure class="dialog"><img src="img/phones.webp" width="1240" height="1240" loading="lazy" alt="তিনটি ফোন একসাথে মাইক হিসেবে যুক্ত"></figure>
+    </div>
+  </article>
+  <article class="q">
+    <h2>ইন্টারনেট না থাকলে?</h2>
+    <div class="a">
+      <p>বাংলা লেখা ইন্টারনেট ছাড়াও হয়। রেকর্ডের মাঝে লাইন চলে গেলে কলরব নিজেই অফলাইনে লিখতে থাকে, লাইন ফিরলে আগের মতো। English-এর জন্য ইন্টারনেট লাগে।</p>
+      <p>গোপন আলোচনায় শুরুতেই “অফলাইন” বেছে নিন। তখন অডিও আপনার কম্পিউটারের বাইরে যায় না।</p>
+    </div>
+  </article>
+  <article class="q">
+    <h2>আগে রেকর্ড করা অডিও আছে। সেটা থেকে হবে?</h2>
+    <div class="a">
+      <p>হবে। ফোনের রেকর্ডারের M4A, MP3, WAV বা OGG ফাইলটা দিন। বাংলা হলে পুরোটা বসে শুনতে হয় না: আমাদের পরীক্ষায় আড়াই মিনিটের ফাইল লিখতে প্রায় ১৫ সেকেন্ড লেগেছে।</p>
+    </div>
+  </article>
+  <article class="q" id="accuracy">
+    <h2>লেখায় ভুল থাকবে?</h2>
+    <div class="a">
+      <p>থাকবে। কম্পিউটারে বানানো কণ্ঠের পরীক্ষায় অফলাইন লেখায় চারটি শব্দে প্রায় একটি ভুল ছিল। ইন্টারনেট থাকলে লেখে Chrome, সেটা সাধারণত ভালো, তবে তার ঠিকঠাক মাপ আমাদের কাছে নেই।</p>
+      <p>ঠিক করা সহজ। লাইনের সময়ে চাপলে ঠিক সেই জায়গার অডিও বাজে। এলাকা বা মানুষের নাম আগে থেকে তালিকায় দিয়ে রাখা যায়। আর Claude ব্যবহার করলে পুরো লেখাটা তাকে দিয়ে গুছিয়ে নেওয়া যায়, সময় আর নাম ঠিক রেখে।</p>
+    </div>
+  </article>
+  <article class="q" id="privacy">
+    <h2>অডিও কার কাছে যায়?</h2>
+    <div class="a">
+      <p>আমাদের কোনো সার্ভার নেই, আমরা কিছুই পাই না। রেকর্ড আর লেখা থাকে আপনার কম্পিউটারে, অ্যাপের পাশের ফোল্ডারে। কথা থেকে লেখা কে বানাবে সেটা আপনি বাছেন:</p>
+      <div class="scroll"><table>
+        <thead><tr><th>কে লেখে</th><th>ভাষা</th><th>অডিও কোথায় যায়</th></tr></thead>
+        <tbody>
+          <tr><th>Chrome <small>(শুরুতে এটাই থাকে)</small></th><td>বাংলা, English</td><td>Google-এ</td></tr>
+          <tr><th>অফলাইন</th><td>বাংলা</td><td>কোথাও না</td></tr>
+          <tr><th>Gemini, নিজের API key দিয়ে</th><td>বাংলা, English</td><td>Google-এ</td></tr>
+          <tr><th>Claude-এর ডিকটেশন</th><td>Claude যা পারে</td><td>Anthropic-এ</td></tr>
+        </tbody>
+      </table></div>
+      <p>ইংরেজি বা বাংলা অনুবাদ চালু করলে লেখাটা Google Translate-এ যায়।</p>
+    </div>
+  </article>
+  <article class="q">
+    <h2>কত টাকা?</h2>
+    <div class="a">
+      <p>কিছু না। অ্যাকাউন্ট নেই, সময়ের সীমা নেই, বিজ্ঞাপন নেই। পুরো কোড <a href="https://github.com/ismaybadhon/kalorob">GitHub-এ খোলা</a> (লাইসেন্স GPL 3.0): যে কেউ দেখতে পারেন, বদলাতে পারেন, নিজের মতো বানিয়ে নিতে পারেন।</p>
+    </div>
+  </article>
+</section>
+
+<section class="start" id="start">
+  <div class="wrap">
+    <h2>তিন ধাপে শুরু</h2>
+    <ol class="steps">
+      <li><h3>নামিয়ে zip খুলুন</h3><p>ফাইলটিতে ডান ক্লিক করে Extract All দিন। পুরো ফোল্ডারটাই বের করতে হবে, Kalorob.exe একা চলে না।</p></li>
+      <li><h3>Kalorob.exe চালান</h3><p>প্রথমবার Windows নীল পর্দায় সাবধান করবে, কারণ অ্যাপটিতে কেনা সার্টিফিকেট নেই। More info চাপুন, তারপর Run anyway।</p></li>
+      <li><h3>লাল বোতাম চাপুন</h3><p>মাইকের অনুমতি চাইলে Allow দিন। কথা বলুন, লেখা উঠতে থাকবে। শেষ হলে “Word-এ সেভ”।</p></li>
+    </ol>
+    <a class="btn" href="https://github.com/ismaybadhon/kalorob/releases/latest/download/Kalorob-Windows.zip">Windows-এর জন্য নামান</a>
+  </div>
+</section>
+
+<section class="numbers wrap" id="numbers" data-numbers hidden>
+  <h2>কতজন ব্যবহার করছেন</h2>
+  <p class="big" data-big></p>
+  <div data-days hidden><div class="bars" role="img"></div><p class="need" data-days-text></p></div>
+  <details>
+    <summary>কীভাবে গোনা হয়</summary>
+    <p>নামানোর সংখ্যা GitHub নিজে গোনে। আর কলরব চালানোর পর জিজ্ঞেস করে নতুন সংস্করণের খোঁজ নেবে কিনা; যাঁরা হ্যাঁ বলেন, তাঁদের কম্পিউটার দিনে একবার GitHub থেকে ছোট একটা ফাইল আনে। ফাইলটা কতবার নামল, সেটাই ব্যবহারের হিসাব। নাম, ঠিকানা বা রেকর্ডের কিছু আমাদের কাছে আসে না। যাঁরা না বলেছেন তাঁরা গোনায় নেই, তাই আসল সংখ্যা এর চেয়ে বেশি হতে পারে।</p>
+    <div class="scroll"><table data-table></table></div>
+  </details>
+</section>
+
+<section class="who-made wrap">
+  <article class="q">
+    <h2>কে বানিয়েছে, কোথায় বলবেন</h2>
+    <div class="a">
+      <p>Md Ismay Azam Badhon, Claude-এর সাথে। বাংলা মিটিং লেখার একটা ভালো, বিনামূল্যের উপায় খুঁজতে গিয়েই এটা বানানো।</p>
+      <p>কোথাও আটকে গেলে, ভুল পেলে বা কিছু চাইলে লিখুন: <a href="mailto:ismaybadhon100@gmail.com">ismaybadhon100@gmail.com</a>। কোড জানলে <a href="https://github.com/ismaybadhon/kalorob/issues">GitHub-এ</a> লিখতে পারেন। আমার অন্য কাজ: <a href="https://ismaybadhon.github.io">ismaybadhon.github.io</a>।</p>
+    </div>
+  </article>
+</section>
+</main>
+
+<footer class="wrap">
+  <p>Made by Md Ismay Azam Badhon with Claude. কোনো নিশ্চয়তা ছাড়া দেওয়া মুক্ত সফটওয়্যার, GNU GPL 3.0।</p>
+  <p>Zoom, Google Meet, Microsoft Teams, WhatsApp, Chrome, Gemini ও Claude নিজ নিজ কোম্পানির নাম। তাদের কারও সাথে কলরবের সম্পর্ক নেই।</p>
+</footer>
+<script src="site.js" defer></script>
+</body>
+</html>

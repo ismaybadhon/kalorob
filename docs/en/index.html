@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalorob: Bangla speech to text, with who said what</title>
+<meta name="description" content="Records a discussion and writes down who said what, in Bangla or English, including Zoom and Google Meet calls. A free Windows program that also works without internet.">
+<meta name="author" content="Md Ismay Azam Badhon">
+<link rel="canonical" href="https://ismaybadhon.github.io/kalorob/en/">
+<link rel="alternate" hreflang="bn" href="https://ismaybadhon.github.io/kalorob/">
+<link rel="alternate" hreflang="en" href="https://ismaybadhon.github.io/kalorob/en/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Kalorob: Bangla speech to text, with who said what">
+<meta property="og:description" content="Records a discussion and writes down who said what. A free Windows program for Bangla and English.">
+<meta property="og:url" content="https://ismaybadhon.github.io/kalorob/en/">
+<meta property="og:image" content="https://ismaybadhon.github.io/kalorob/img/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2b3a9e">
+<link rel="icon" href="../img/icon.png">
+<link rel="preload" href="../fonts/anek-bangla-bn.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+<header class="top wrap">
+  <a class="logo" href="./"><img src="../img/icon.png" alt="" width="32" height="32">Kalorob</a>
+  <nav aria-label="Parts of this page">
+    <a href="#start">Start</a>
+    <a href="#questions">Questions</a>
+    <a href="https://github.com/ismaybadhon/kalorob">GitHub</a>
+    <a href="../" hreflang="bn" lang="bn">বাংলা</a>
+  </nav>
+</header>
+
+<main id="main">
+<section class="hero" id="hero">
+  <canvas id="line" aria-hidden="true"></canvas>
+  <div class="hero-grid wrap">
+    <div>
+      <h1 class="word"><span id="word" lang="bn" aria-label="Kalorob">কলরব</span></h1>
+      <p class="lead">Let people talk.<br>Kalorob writes down who said what.</p>
+      <p class="sub">Live text from Bangla or English speech, with the speakers' names, and a Word file at the end. It works without internet too. (Kalorob is Bangla for the sound of many voices.)</p>
+      <div class="get">
+        <a class="btn" href="https://github.com/ismaybadhon/kalorob/releases/latest/download/Kalorob-Windows.zip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6.5 10 12 15.5 17.5 10M4 20.5h16"/></svg>Download for Windows</a>
+        <p class="need">Free, <span data-size>58 MB</span>, nothing to install. Needs Windows 10 or 11 and Google Chrome. The menus are in Bangla.</p>
+        <p class="count" data-count hidden></p>
+      </div>
+    </div>
+    <div class="demo" id="demo">
+      <ol>
+        <li><span class="who s1" data-new="Rahima">Participant 1</span><div class="txt" lang="bn">আগে আমরা সভায় যেতাম না।</div></li>
+        <li><span class="who s2">Participant 2</span><div class="txt" lang="bn">এখন প্রতি মাসে যাই। নিজের কথাও বলি।</div></li>
+        <li><span class="who s1" data-new="Rahima">Participant 1</span><div class="txt" lang="bn">পানির কলের প্রস্তাবটা তো পাস হয়েছে!</div></li>
+      </ol>
+      <p class="note">Type a name once and every line of that person changes. <button type="button" id="again">Show it again</button></p>
+    </div>
+  </div>
+</section>
+
+<section class="uses">
+  <div class="wrap">
+    <p>Focus groups. Interviews. Office meetings. Lectures. Village assemblies. Reporting. The stories your grandmother tells.</p>
+    <p class="small">Kalorob is for places where a lot is said and somebody has to type it all afterwards.</p>
+  </div>
+</section>
+
+<!-- film -->
+
+<section class="qa wrap" id="questions">
+  <article class="q">
+    <h2>Does it know who is talking?</h2>
+    <div class="a">
+      <p>Yes, by voice. It starts with Participant 1, 2, 3. Type the real name once and all lines of that person change. When the recording ends it compares the whole discussion once more, and most of the mix-ups sort themselves out.</p>
+      <p>This works well when people speak one after the other. It cannot separate people who talk at the same time.</p>
+      <figure><img src="../img/recording.webp" width="1920" height="1200" loading="lazy" alt="Kalorob's window: the text with names on the left, the list of speakers on the right, the recording buttons below"></figure>
+    </div>
+  </article>
+  <article class="q" id="meeting">
+    <h2>Zoom and Google Meet too?</h2>
+    <div class="a">
+      <p>Yes. Press the microphone button, choose the online meeting (“অনলাইন মিটিং”), join your call as always and start recording. Kalorob writes down what the computer plays and what you say. Teams, WhatsApp calls on the computer or a running video work the same way.</p>
+      <p>No bot joins the call, so the others cannot see it. Tell them at the start and ask if they agree.</p>
+      <figure class="dialog"><img src="../img/meeting.webp" width="1240" height="1110" loading="lazy" alt="Choosing the online meeting: one level meter for the meeting's sound, one for the microphone"></figure>
+    </div>
+  </article>
+  <article class="q" id="phones">
+    <h2>What about a big room, too far for the laptop's microphone?</h2>
+    <div class="a">
+      <p>Use phones as microphones. A small Android app is in the zip. Put one to six phones around the table, on the same Wi-Fi as the laptop or on a phone's hotspot. Kalorob takes the sound of the phone nearest to whoever is talking.</p>
+      <p>If the Wi-Fi drops, up to two minutes of missed sound arrive later and are put in the right place. <a href="https://github.com/ismaybadhon/kalorob/releases/latest/download/Kalorob-Mic.apk">Download the phone app on its own</a>.</p>
+      <figure class="dialog"><img src="../img/phones.webp" width="1240" height="1240" loading="lazy" alt="Three phones connected as microphones at once"></figure>
+    </div>
+  </article>
+  <article class="q">
+    <h2>And without internet?</h2>
+    <div class="a">
+      <p>Bangla works without internet. If the connection drops during a recording, Kalorob goes on offline and switches back when it returns. English needs the internet.</p>
+      <p>For a confidential discussion choose offline (“অফলাইন”) before you start. Then the audio does not leave your computer.</p>
+    </div>
+  </article>
+  <article class="q">
+    <h2>I already have recordings.</h2>
+    <div class="a">
+      <p>Open the M4A, MP3, WAV or OGG file. For Bangla you don't have to sit through it: in our test a file of two and a half minutes took about 15 seconds.</p>
+    </div>
+  </article>
+  <article class="q" id="accuracy">
+    <h2>How many mistakes will there be?</h2>
+    <div class="a">
+      <p>Some. In tests with computer-made voices the offline text had about one word in four wrong. With internet, Chrome does the writing; it is usually better, but we have no fair measurement of it.</p>
+      <p>Correcting is quick. Click the time of a line and you hear exactly that spot. You can list the names of people and places beforehand. And if you use Claude, it can tidy up the whole text while times and names stay as they are.</p>
+    </div>
+  </article>
+  <article class="q" id="privacy">
+    <h2>Who gets the audio?</h2>
+    <div class="a">
+      <p>We have no server and receive nothing. Recordings and texts stay on your computer, in the folder next to the program. You choose what turns speech into text:</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Who writes</th><th>Languages</th><th>Where the audio goes</th></tr></thead>
+        <tbody>
+          <tr><th>Chrome <small>(the default)</small></th><td>Bangla, English</td><td>to Google</td></tr>
+          <tr><th>Offline</th><td>Bangla</td><td>nowhere</td></tr>
+          <tr><th>Gemini, with your own API key</th><td>Bangla, English</td><td>to Google</td></tr>
+          <tr><th>Claude's dictation</th><td>what Claude supports</td><td>to Anthropic</td></tr>
+        </tbody>
+      </table></div>
+      <p>If you switch translation on, the text goes to Google Translate.</p>
+    </div>
+  </article>
+  <article class="q">
+    <h2>What does it cost?</h2>
+    <div class="a">
+      <p>Nothing. No account, no time limit, no ads. All of the code is <a href="https://github.com/ismaybadhon/kalorob">on GitHub</a> under the GPL 3.0: read it, change it, build your own.</p>
+    </div>
+  </article>
+</section>
+
+<section class="start" id="start">
+  <div class="wrap">
+    <h2>Three steps to start</h2>
+    <ol class="steps">
+      <li><h3>Download and extract</h3><p>Right-click the zip and choose Extract All. Extract the whole folder; Kalorob.exe does not run alone.</p></li>
+      <li><h3>Run Kalorob.exe</h3><p>The first time, Windows warns you in blue because the program has no paid certificate. Press More info, then Run anyway.</p></li>
+      <li><h3>Press the red button</h3><p>Allow the microphone when asked. Talk, and the text appears. At the end, “Word-এ সেভ” saves the Word file.</p></li>
+    </ol>
+    <a class="btn" href="https://github.com/ismaybadhon/kalorob/releases/latest/download/Kalorob-Windows.zip">Download for Windows</a>
+  </div>
+</section>
+
+<section class="numbers wrap" id="numbers" data-numbers hidden>
+  <h2>How many people use it</h2>
+  <p class="big" data-big></p>
+  <div data-days hidden><div class="bars" role="img"></div><p class="need" data-days-text></p></div>
+  <details>
+    <summary>How this is counted</summary>
+    <p>GitHub counts the downloads. Kalorob also asks whether it may look for new versions; on computers where the answer was yes it fetches a small file from GitHub once a day, and the number of those fetches is the use you see here. No name, address or recording reaches us. People who said no are not counted, so the real number may be higher.</p>
+    <div class="scroll"><table data-table></table></div>
+  </details>
+</section>
+
+<section class="who-made wrap">
+  <article class="q">
+    <h2>Who made this, and where to write</h2>
+    <div class="a">
+      <p>Md Ismay Azam Badhon, with Claude. I was looking for a good free way to write down Bangla meetings, and ended up building this.</p>
+      <p>If you get stuck, find a mistake or miss something: <a href="mailto:ismaybadhon100@gmail.com">ismaybadhon100@gmail.com</a>, or <a href="https://github.com/ismaybadhon/kalorob/issues">an issue on GitHub</a>. My other work: <a href="https://ismaybadhon.github.io">ismaybadhon.github.io</a>.</p>
+    </div>
+  </article>
+</section>
+</main>
+
+<footer class="wrap">
+  <p>Made by Md Ismay Azam Badhon with Claude. Free software without any warranty, GNU GPL 3.0.</p>
+  <p>Zoom, Google Meet, Microsoft Teams, WhatsApp, Chrome, Gemini and Claude belong to their owners. Kalorob is not connected with any of them.</p>
+</footer>
+<script src="../site.js" defer></script>
+</body>
+</html>

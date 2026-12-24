@@ -1,0 +1,22 @@
+node_modules/
+dist/
+release/
+desktop/web/
+engine/*
+!engine/README.md
+!engine/LICENSES.txt
+android/build/
+android/build-test/
+tests/audio/*
+!tests/audio/*.py
+!tests/audio/*.sh
+!tests/audio/README.md
+tests/out/
+__pycache__/
+Kalorob-Files/
+
+# never publish a signing key
+*.keystore
+*.jks
+*.p12
+*.pass
