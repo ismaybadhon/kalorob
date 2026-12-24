@@ -1,5 +1,5 @@
 # Makes the files of a release from the source. Started by hand: Actions, "Release", "Run workflow".
-# The result is a draft: look at it, then publish it on the releases page.
+# The result is a draft: look at it, then publish it on the releases page. Run again before that, it renews the draft.
 name: Release
 on:
   workflow_dispatch:
@@ -30,4 +30,9 @@ jobs:
         run: |
           V=$(node -p "require('./package.json').version")
           { cat .github/release-notes.md; echo "SHA-256:"; echo; (cd release && sha256sum Kalorob-Windows.zip Kalorob-Mic.apk | sed 's/^/    /'); } > notes.md
-          gh release create "v$V" release/* --draft --target "$GITHUB_SHA" --title "কলরব / Kalorob ${V%.0}" --notes-file notes.md
+          T=(--target "$GITHUB_SHA" --title "কলরব / Kalorob ${V%.0}" --notes-file notes.md)
+          if [ "$(gh release view "v$V" --json isDraft --jq .isDraft 2>/dev/null)" = true ]; then # a draft from before: renew it
+            gh release upload "v$V" release/* --clobber && gh release edit "v$V" --draft "${T[@]}"
+          else
+            gh release create "v$V" release/* --draft "${T[@]}"
+          fi
