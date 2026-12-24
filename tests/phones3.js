@@ -34,9 +34,8 @@ function accuracy(got, truth) {
   console.log('phones on ports', PH.map((p) => p.key + ':' + p.port).join(' '));
   const browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 820 } });
-  await ctx.addInitScript({ content: `window.__SCRIPT__ = ${JSON.stringify(conv.lines)}; window.__SCRIPT_OFFSET__ = -0.6;
-    window.__ON_SR_START__ = () => { for (const p of ${JSON.stringify(PH.map((p) => p.port))}) fetch('http://127.0.0.1:' + p + '/test/start', { mode: 'no-cors' }); };` });
-  await ctx.addInitScript({ path: HERE + 'mock_sr_timed.js' });
+  await ctx.addInitScript({ content: `window.__SCRIPT__ = ${JSON.stringify(conv.lines)}; window.__ON_TALK__ = () => { for (const p of ${JSON.stringify(PH.map((p) => p.port))}) fetch('http://127.0.0.1:' + p + '/test/start', { mode: 'no-cors' }); };` });
+  await ctx.addInitScript({ path: HERE + 'mock_sr_script.js' });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
@@ -65,6 +64,7 @@ function accuracy(got, truth) {
   // record
   await page.click('#btnMain');
   await page.waitForFunction(() => window.__KL.REC.state === 'recording', null, { timeout: 15000 });
+  await page.evaluate(() => window.__talk());   // now they begin to talk
   const t0 = Date.now();
   const actLog = [];
   let offlineDone = false, aligned = null, offAt = 1e9;

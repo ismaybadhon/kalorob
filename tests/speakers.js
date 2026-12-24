@@ -28,14 +28,14 @@ function hungarianAccuracy(pred, truth) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 820 } });
   await ctx.grantPermissions(['microphone'], { origin: 'http://127.0.0.1:47123' });
   await ctx.addInitScript(`window.__SCRIPT__ = ${JSON.stringify(conv.lines)};`);
-  await ctx.addInitScript({ path: HERE + 'mock_sr_timed.js' });
+  await ctx.addInitScript({ path: HERE + 'mock_sr_script.js' });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   await page.goto('http://127.0.0.1:47123/');
   await page.waitForFunction(() => window.__KL && window.__KL.SPK_READY, null, { timeout: 30000 });
   await page.fill('#title', `সভা — ${conv.speakers.length} জন`);
-  await page.click('#btnMain');
+  await page.click('#btnMain'); await page.waitForFunction(() => window.__KL.REC.state === 'recording'); await page.evaluate(() => window.__talk());
   const t0 = Date.now();
   while (Date.now() - t0 < (conv.dur + 2.5) * 1000) {
     await sleep(15000);

@@ -115,8 +115,9 @@ strict: another spelling and a word written apart count as mistakes.
 | Offline Bangla, long talks | 18–20 % of the words wrong (synthetic voices); the model's makers report 17–33 % on public test sets |
 | Real people: 18 sentences read aloud, 368 words (Bengali test set of [FLEURS](https://huggingface.co/datasets/google/fleurs)), on the laptop | 19 % of the words wrong offline, 20 % with Chrome 159 |
 | Speed of the offline engine | 13–19 times faster than listening on 2 server cores, 31 times on the laptop |
-| 16 voices, laptop microphone | 95 % of the lines with the right speaker while recording, 100 % after stopping |
-| 3 phones, 16 voices, one phone gone for 20 s | all 78 lines, 87–90 % while recording, 96–100 % after stopping |
+| 16 voices, laptop microphone | 95 % of the lines with the right speaker while recording, 99–100 % after stopping |
+| One phone as the microphone, 16 voices, Wi-Fi lost for a moment | all 80 lines, 95 % while recording, 99 % after stopping, no sound lost |
+| 3 phones, 16 voices, one phone gone for 20 s | all 78 lines, 94 % while recording, 100 % after stopping; the phone nearest to the speaker in use 81 % of the time |
 | Online meeting, 1 voice at the laptop and 5 online | 30 of 30 sentences, 28 with the right speaker, also with loudspeaker echo |
 | Real laptop, Windows 11, Chrome 159, live: a talk of 30 sentences by 6 voices in 143 s | 30 of 30 sentences, 28 with the right speaker, 9 of 10 lines begin within 0.15 s of the truth, no sound lost. In three such runs Chrome forgot 2 or 3 sentences each time; all were asked for again |
 | The same talk as a file, on the same laptop | 13 s offline; 39 s with Chrome |

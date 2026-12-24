@@ -26,9 +26,8 @@ function hungarianAccuracy(got, truth) { // greedy one-to-one mapping
 (async () => {
   const browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 820 } });
-  await ctx.addInitScript({ content: `window.__SCRIPT__ = ${JSON.stringify(conv.lines)}; window.__SCRIPT_OFFSET__ = -0.45;
-    window.__ON_SR_START__ = () => fetch('${PH}/test/start', { mode: 'no-cors' });` });
-  await ctx.addInitScript({ path: HERE + 'mock_sr_timed.js' });
+  await ctx.addInitScript({ content: `window.__SCRIPT__ = ${JSON.stringify(conv.lines)}; window.__ON_TALK__ = () => fetch('${PH}/test/start', { mode: 'no-cors' });` });
+  await ctx.addInitScript({ path: HERE + 'mock_sr_script.js' });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
@@ -64,6 +63,7 @@ function hungarianAccuracy(got, truth) { // greedy one-to-one mapping
   // 3) record the meeting through the phone
   await page.click('#btnMain');
   await page.waitForFunction(() => window.__KL.REC.state === 'recording', null, { timeout: 15000 });
+  await page.evaluate(() => window.__talk());   // now they begin to talk
   const t0 = Date.now();
   let dropped = false, dropAt = 0;
   while ((Date.now() - t0) / 1000 < conv.dur + 4) {

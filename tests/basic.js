@@ -39,7 +39,8 @@ const { sleep, check, open, done, fs, OUT, AUDIO } = require('./lib.js');
   s = await S(); check(s.segs.some((g) => g.text.includes('মহিলা')) && !s.segs.some((g) => g.text.includes('নারী')), 'find and replace'); await page.click('#toasts button'); await sleep(200); check((await S()).segs.some((g) => g.text.includes('নারী')), 'find and replace undone'); check((await K(() => window.__KL.CFG.geminiVocab)) === '', 'and forgotten again');
   // Word
   await page.click('#btnWord'); await sleep(1200); const dir = await K(() => window.__KL.S.dir || ''); const docx = fs.readdirSync(process.env.DATA + '/' + s.id).filter((f) => f.endsWith('.docx')); check(docx.length === 1 && docx[0] === 'পরীক্ষা এক.docx', 'Word file in the recording folder: ' + docx);
-  const plain = await K(() => window.__KL.plainText({})); check(plain.includes('সালমা আপা:') && !/KothaLipi|কথালিপি/.test(plain), 'plain text has the names, no old app name');
+  s = await S(); const plain = await K(() => window.__KL.plainText({})), said = s.speakers.filter((p) => s.segs.some((g) => g.spk === p.id)).map((p) => p.name);
+  check(said.includes('করিম') && said.every((n) => plain.includes(n + ':')) && !/KothaLipi|কথালিপি/.test(plain), 'plain text has the names, no old app name');
   // new recording: nothing asked, names can be brought along
   await page.click('#btnNew'); await sleep(500); check(await page.isVisible('#hlText') && (await S()).segs.length === 0, 'New goes straight to a clean page');
   await page.click('#toasts button:has-text("আগের নামগুলো রাখুন")'); await sleep(200); check((await S()).speakers.map((p) => p.name).join() === 'সালমা আপা,করিম', 'names of the last meeting brought along: ' + (await S()).speakers.map((p) => p.name));
