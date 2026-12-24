@@ -1,7 +1,9 @@
 # Changes
 
 **3.2** (December 2026) First public version, now called Kalorob. Online meetings (Zoom, Google Meet, Teams): the computer's sound and the
-microphone together. Tells you about new versions if you want.
+microphone together. Audio files can also be written down with Chrome, in English too, four times faster than listening. The offline engine is about five
+times faster on Windows 11. Tells you about new versions if you want. Chrome's text no longer stops after half a minute, no sound is lost while the
+computer is busy, and a sentence that Chrome forgets is asked for again.
 
 **3.1** Name and icon changed; phone app 1.2.
 

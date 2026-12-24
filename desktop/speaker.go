@@ -30,10 +30,12 @@ type nativeLib interface {
 
 type spkEngine struct {
 	lib     nativeLib
-	ex      uintptr
+	ex      uintptr // one thread, for a recording that is going on
+	exFast  uintptr // up to four threads, for files; made when it is first needed
 	dim     int
-	mu      sync.Mutex
-	keep    [][]byte // C strings kept alive on the heap
+	mu      sync.Mutex // guards ex
+	muFast  sync.Mutex // guards exFast
+	keep    [][]byte   // C strings kept alive on the heap
 	cfg     *cEmbCfg
 	model   string
 	version string
@@ -132,17 +134,8 @@ func newSpkEngine(dir string) (*spkEngine, error) {
 	e.version = goString(lib.call("SherpaOnnxGetVersionStr"))
 	m, prov := cstr(model), cstr("cpu")
 	e.keep = append(e.keep, m, prov)
-	threads := int32(runtime.NumCPU())
-	if threads > 4 {
-		threads = 4
-	}
-	if threads < 1 {
-		threads = 1
-	}
-	e.cfg = &cEmbCfg{model: ptrOf(m), numThreads: threads, provider: ptrOf(prov)}
-	e.ex = lib.call("SherpaOnnxCreateSpeakerEmbeddingExtractor", uintptr(unsafe.Pointer(e.cfg)))
-	runtime.KeepAlive(e)
-	if e.ex == 0 {
+	e.cfg = &cEmbCfg{model: ptrOf(m), provider: ptrOf(prov)}
+	if e.ex = e.extractor(1); e.ex == 0 {
 		return nil, errors.New("could not load the speaker model")
 	}
 	e.dim = int(int32(lib.call("SherpaOnnxSpeakerEmbeddingExtractorDim", e.ex)))
@@ -152,29 +145,54 @@ func newSpkEngine(dir string) (*spkEngine, error) {
 	return e, nil
 }
 
+func (e *spkEngine) extractor(threads int) uintptr {
+	e.cfg.numThreads = int32(threads)
+	defer runtime.KeepAlive(e)
+	return e.lib.call("SherpaOnnxCreateSpeakerEmbeddingExtractor", uintptr(unsafe.Pointer(e.cfg)))
+}
+
 // Embed returns a unit-length voice vector and the seconds of speech that were used.
-func (e *spkEngine) Embed(pcm []float32) ([]float32, float64, error) {
+// fast: for a file, when nothing else is waiting for the processor.
+func (e *spkEngine) Embed(pcm []float32, fast bool) (v []float32, dur float64, err error) {
 	voiced := trimSilence(pcm)
-	dur := float64(len(voiced)) / 16000
+	dur = float64(len(voiced)) / 16000
 	if dur < 0.35 {
 		return nil, dur, errShort
 	}
+	if fast {
+		e.muFast.Lock()
+		defer e.muFast.Unlock()
+		if e.exFast == 0 {
+			e.mu.Lock()
+			e.exFast = e.extractor(min(4, max(1, runtime.NumCPU())))
+			e.mu.Unlock()
+		}
+		if e.exFast != 0 {
+			v, err = e.embed(e.exFast, voiced)
+			return v, dur, err
+		}
+	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	st := e.lib.call("SherpaOnnxSpeakerEmbeddingExtractorCreateStream", e.ex)
+	quietly(func() { v, err = e.embed(e.ex, voiced) })
+	return v, dur, err
+}
+
+func (e *spkEngine) embed(ex uintptr, voiced []float32) ([]float32, error) {
+	st := e.lib.call("SherpaOnnxSpeakerEmbeddingExtractorCreateStream", ex)
 	if st == 0 {
-		return nil, dur, errors.New("could not create stream")
+		return nil, errors.New("could not create stream")
 	}
 	defer e.lib.call("SherpaOnnxDestroyOnlineStream", st)
 	e.lib.call("SherpaOnnxOnlineStreamAcceptWaveform", st, 16000, uintptr(unsafe.Pointer(&voiced[0])), uintptr(len(voiced)))
 	runtime.KeepAlive(voiced)
 	e.lib.call("SherpaOnnxOnlineStreamInputFinished", st)
-	if int32(e.lib.call("SherpaOnnxSpeakerEmbeddingExtractorIsReady", e.ex, st)) == 0 {
-		return nil, dur, errShort
+	if int32(e.lib.call("SherpaOnnxSpeakerEmbeddingExtractorIsReady", ex, st)) == 0 {
+		return nil, errShort
 	}
-	p := e.lib.call("SherpaOnnxSpeakerEmbeddingExtractorComputeEmbedding", e.ex, st)
+	p := e.lib.call("SherpaOnnxSpeakerEmbeddingExtractorComputeEmbedding", ex, st)
 	if p == 0 {
-		return nil, dur, errors.New("embedding failed")
+		return nil, errors.New("embedding failed")
 	}
 	out := make([]float32, e.dim)
 	copy(out, unsafe.Slice((*float32)(cPtr(p)), e.dim))
@@ -185,12 +203,12 @@ func (e *spkEngine) Embed(pcm []float32) ([]float32, float64, error) {
 	}
 	n = math.Sqrt(n)
 	if n == 0 || math.IsNaN(n) {
-		return nil, dur, errors.New("empty embedding")
+		return nil, errors.New("empty embedding")
 	}
 	for i := range out {
 		out[i] = float32(float64(out[i]) / n)
 	}
-	return out, dur, nil
+	return out, nil
 }
 
 // trimSilence keeps the louder (speech) parts of a clip so pauses and room noise

@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..'), PAGE = path.join(ROOT, 'desktop/page');
 const pkg = (name, file) => path.join(ROOT, 'node_modules', name, file);
-const PARTS = ['app1', 'spectral', 'line', 'engines', 'app2', 'audiofile', 'app3', 'fast', 'phone', 'app4', 'app5']; // the order matters
+const PARTS = ['app1', 'spectral', 'line', 'engines', 'chrome', 'app2', 'audiofile', 'app3', 'fast', 'phone', 'app4', 'app5']; // the order matters
 
 module.exports = function page() {
   const text = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');

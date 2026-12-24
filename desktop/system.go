@@ -5,7 +5,7 @@ package main
 
 // Online meetings (Zoom, Google Meet, Teams …): what the computer plays, i.e. the other people, is one
 // more source next to the microphone. No bot joins the meeting; nothing leaves the computer here.
-//   GET /api/system/stream   16-bit mono 48 kHz sound until the page closes the request
+//   GET /api/system/stream   16-bit mono 48 kHz sound until the page closes the connection (see ws.go)
 
 import (
 	"net/http"
@@ -14,40 +14,31 @@ import (
 const sysRate = 48000
 
 func handleSystemStream(w http.ResponseWriter, r *http.Request) {
-	started := false
+	s, err := openSound(w, r)
+	if err != nil {
+		return
+	}
+	defer s.close()
 	var out []byte
-	fl, _ := w.(http.Flusher)
-	err := captureSystem(r.Context(), func(pcm []int16) error {
-		if !started {
-			started = true
-			h := w.Header()
-			h.Set("Content-Type", "application/octet-stream")
-			h.Set("X-KL-Rate", "48000")
-			w.WriteHeader(200)
+	err = captureSystem(s.ctx, func(pcm []int16) error {
+		if !s.on {
+			if err := s.start(map[string]string{"X-KL-Rate": "48000"}); err != nil {
+				return err
+			}
 		}
 		out = out[:0]
 		for _, v := range pcm {
 			out = append(out, byte(v), byte(uint16(v)>>8))
 		}
-		if _, err := w.Write(out); err != nil {
-			return err
-		}
-		if fl != nil {
-			fl.Flush()
-		}
 		beat()
-		return nil
+		return s.write(out)
 	})
-	if err != nil && r.Context().Err() == nil {
+	if err != nil && s.ctx.Err() == nil {
 		logger.Printf("computer sound: %v", err)
+		s.fail(503, err.Error())
+		return
 	}
-	if !started {
-		msg := "stopped"
-		if err != nil {
-			msg = err.Error()
-		}
-		writeJSON(w, 503, map[string]string{"error": msg})
-	}
+	s.fail(503, "stopped")
 }
 
 // sysFeed holds the sound of one output device (speakers, headset, monitor …) as 48 kHz mono.

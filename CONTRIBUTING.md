@@ -22,7 +22,7 @@ the computer's sound by a file.
 scripts/make_engine.sh --linux     # once
 npm run build:dev && android/build_test_phone.sh
 tests/run.sh updates old           # these two need no test voices
-tests/run.sh                       # everything, about 35 minutes; the voices: tests/audio/README.md
+tests/run.sh                       # everything, about 45 minutes; the voices: tests/audio/README.md
 ```
 
 ## Releasing

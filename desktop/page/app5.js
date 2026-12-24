@@ -104,7 +104,7 @@ function moreMenu() {
   const lines = S.segs.length > 0, started = lines || !!S.id || !idle;
   popover($('#btnMore'), [
     it('btnFile', 'file-audio', 'অডিও ফাইল থেকে লেখা', pickFile, { off: !idle }),
-    playerSource() && OFFLINE_OK ? it('btnRetext', 'text', any ? 'রেকর্ডিং থেকে আবার লেখা বানান' : 'রেকর্ডিং থেকে লেখা বানান', textFromRecording, { off: !idle }) : null,
+    playerSource() && (OFFLINE_OK || canChromeFile()) ? it('btnRetext', 'text', any ? 'রেকর্ডিং থেকে আবার লেখা বানান' : 'রেকর্ডিং থেকে লেখা বানান', textFromRecording, { off: !idle }) : null,
     h('div', { class: 'pop-sep' }),
     it('btnTr', 'translate', isBnLang(S.lang) ? 'English অনুবাদ দেখান' : 'বাংলা অনুবাদ দেখান', () => setTranslate(!CFG.translate), { on: CFG.translate, end: CFG.translate ? icon('check') : null }),
     any ? it('btnClaude', 'chat', 'Claude দিয়ে গুছিয়ে নিন', showClaude) : null,

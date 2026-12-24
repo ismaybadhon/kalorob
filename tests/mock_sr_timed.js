@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Md Ismay Azam Badhon
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Simulated Chrome speech engine that "hears" a known script: it reports each line at the
-// moment that line ends in the test audio (played as the fake microphone).
+// moment that line ends in the test audio (played as the fake microphone). A line belongs to the
+// session that was listening when it began, also if another session has started since.
 (() => {
   window.__mockLog = [];
   const sched = (window.__SCRIPT__ || []).map((l, i) => ({ i, s: l.s, e: l.e, text: 'লাইন ' + (i + 1) + ' — পরীক্ষামূলক বাক্য', done: false, interim: false }));
@@ -11,8 +12,8 @@
     const now = (performance.now() - t0) / 1000;
     for (const l of sched) {
       if (l.done) continue;
-      if (!l.interim && now >= l.s + 0.45 && now < l.e + 0.3) { l.interim = true; active._emit(l.text.slice(0, 8), false); }
-      if (now >= l.e + 0.35) { l.done = true; active._emit(l.text, true); }
+      if (!l.interim && now >= l.s + 0.45 && now < l.e + 0.3) { l.interim = true; l.by = active; active._line = l; active._emit(l.text.slice(0, 8), false); }
+      if (now >= l.e + 0.35) { l.done = true; const by = l.by && l.by._on ? l.by : active; by._line = null; by._emit(l.text, true); }
     }
   }, 50);
   class MockSR {
@@ -29,7 +30,10 @@
       const res = { isFinal, length: 1, 0: alt };
       this.onresult && this.onresult({ resultIndex: 0, results: { length: 1, 0: res } });
     }
-    stop() { if (!this._on) return; this._on = false; if (active === this) active = null; setTimeout(() => this.onend && this.onend(), 30); }
+    stop() {
+      if (!this._on) return; this._on = false; if (active === this) active = null; const l = this._line; this._line = null;
+      setTimeout(() => { if (l && !l.done) { l.done = true; this._emit(l.text, true); } if (this.onend) this.onend(); }, 30);
+    }
     abort() { this.stop(); }
   }
   window.SpeechRecognition = MockSR; window.webkitSpeechRecognition = MockSR;

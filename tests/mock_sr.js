@@ -15,6 +15,7 @@
     constructor() { this.lang = 'en-US'; this.continuous = false; this.interimResults = false; this.maxAlternatives = 1; this._on = false; this._timers = []; window.__mockSR = this; }
     start(track) {
       if (this._on) throw new DOMException('already started', 'InvalidStateError');
+      if (window.__noFeed && track) throw new DOMException('this Chrome only listens to microphones', 'InvalidStateError');
       if (track !== undefined && track !== null && (!(track instanceof MediaStreamTrack) || track.readyState !== 'live')) throw new DOMException('bad track', 'InvalidStateError');
       this._on = true; this._track = track || null;
       window.__mockLog.push(['start', this.lang, !!track, track ? track.readyState : null]);

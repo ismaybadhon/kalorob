@@ -155,8 +155,7 @@ const NETSW = { off: false, timer: 0, wait: 15000, since: 0, busy: false };
 function canGoOffline() { return OFFLINE_OK && CFG.autoOffline !== false && isBnLang(S.lang); }
 function goOffline(why = 'net') { // called when Chrome cannot reach its speech service, or cannot use the microphone
   if (!canGoOffline() || ENGINE !== ENG.chrome || FILE.active || REC.state !== 'recording' || !CFG.transcribe) return false;
-  ENG.chrome.interim = '';          // the unfinished sentence is written again, offline, from the recording
-  ENG.chrome.stop(); UTT = null; LIVE = '';
+  ENG.chrome.drop(); UTT = null; LIVE = '';          // the unfinished sentence is written again, offline, from the recording
   if (NETSW.since && Date.now() - NETSW.since < 60000) NETSW.wait = Math.min(NETSW.wait * 2, 240000);
   ENGINE = ENG.local; NETSW.off = true;
   ENGINE.start(S.lang, { from: Math.max(LAST_P1, REC.p0 || 0, RING.pos - 60 * 16000) });

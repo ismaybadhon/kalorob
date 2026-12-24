@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"syscall"
 	"unsafe"
@@ -20,7 +21,39 @@ var (
 	modShell32     = syscall.NewLazyDLL("shell32.dll")
 	pMessageBoxW   = modUser32.NewProc("MessageBoxW")
 	pShellExecuteW = modShell32.NewProc("ShellExecuteW")
+
+	modKernel32        = syscall.NewLazyDLL("kernel32.dll")
+	pGetCurrentThread  = modKernel32.NewProc("GetCurrentThread")
+	pSetThreadPriority = modKernel32.NewProc("SetThreadPriority")
+	pGetCurrentProcess = modKernel32.NewProc("GetCurrentProcess")
+	pSetProcessInfo    = modKernel32.NewProc("SetProcessInformation")
 )
+
+// fullSpeed asks Windows not to save power on this program. Windows 11 does so with every program that shows no window,
+// and that made the offline engine and the voice comparison five times slower on the laptop where it was measured.
+// While nothing is recorded the program does next to nothing anyway.
+func fullSpeed() {
+	const processPowerThrottling, executionSpeed = 4, 1
+	p := struct{ version, control, state uint32 }{1, executionSpeed, 0}
+	if pSetProcessInfo.Find() != nil { // before Windows 8
+		return
+	}
+	h, _, _ := pGetCurrentProcess.Call()
+	_, _, _ = pSetProcessInfo.Call(h, processPowerThrottling, uintptr(unsafe.Pointer(&p)), unsafe.Sizeof(p))
+}
+
+// quietly runs f with what the other programs leave over of the processor. Chrome gives a page in the background
+// very little itself, and comparing voices at normal priority made it stand still for up to a second.
+func quietly(f func()) {
+	const begin, end = 0x00010000, 0x00020000 // THREAD_MODE_BACKGROUND_…
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	h, _, _ := pGetCurrentThread.Call()
+	if r, _, _ := pSetThreadPriority.Call(h, begin); r != 0 {
+		defer pSetThreadPriority.Call(h, end)
+	}
+	f()
+}
 
 func msgBox(title, text string, warn bool) {
 	var flags uintptr = 0x00000040 | 0x00040000 // MB_ICONINFORMATION | MB_TOPMOST

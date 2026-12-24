@@ -9,7 +9,7 @@ class A extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Ar
 process(i){const c=i[0]&&i[0][0];if(c){for(let k=0;k<c.length;k++){this.b[this.n++]=c[k];if(this.n===1600){this.port.postMessage(this.b.slice(0));this.n=0}}}return true}}
 registerProcessor('kl-pcm',P);registerProcessor('kl-a',A);`;
 let _workletURL = null;
-const workletURL = () => _workletURL || (_workletURL = URL.createObjectURL(new Blob([WORKLET_SRC], { type: 'application/javascript' })));
+const workletURL = () => _workletURL || (_workletURL = moduleURL(WORKLET_SRC));
 
 function concatU8(chunks) {
   let n = 0; for (const c of chunks) n += c.length;
@@ -18,14 +18,14 @@ function concatU8(chunks) {
   return out;
 }
 
-// 16 kHz ring buffer of the last 2 minutes — used to cut out each sentence's voice.
-const RING = {
-  N: 16000 * 120, buf: new Float32Array(16000 * 120), pos: 0,
-  push(f) { let p = this.pos % this.N; for (let i = 0; i < f.length; i++) { this.buf[p++] = f[i]; if (p === this.N) p = 0; } this.pos += f.length; },
+// The last 2 minutes at 16 kHz: from here every sentence's voice is cut out, and Chrome gets its sound.
+class Ring {
+  constructor() { this.N = 16000 * 120; this.buf = new Float32Array(this.N); this.pos = 0; }
+  push(f) { let p = this.pos % this.N; for (let i = 0; i < f.length; i++) { this.buf[p++] = f[i]; if (p === this.N) p = 0; } this.pos += f.length; }
   floats(a, b) { // plain copy (for the offline engine)
     a = Math.max(Math.floor(a), this.pos - this.N, 0); b = Math.min(Math.floor(b), this.pos);
     const out = new Float32Array(Math.max(0, b - a)); for (let i = a, k = 0; i < b; i++, k++) out[k] = this.buf[i % this.N]; return out;
-  },
+  }
   slice(a, b) {
     a = Math.max(Math.floor(a), this.pos - this.N + 1, 0); b = Math.min(Math.floor(b), this.pos);
     if (b - a < 4800) return null;
@@ -33,8 +33,9 @@ const RING = {
     const out = new Int16Array(b - a);
     for (let i = a, k = 0; i < b; i++, k++) { const s = Math.max(-1, Math.min(1, this.buf[i % this.N])); out[k] = s < 0 ? s * 0x8000 : s * 0x7fff; }
     return out;
-  },
-};
+  }
+}
+const RING = new Ring();
 
 // Waveform: one peak value per 100 ms, saved as peaks.json next to the audio.
 const PEAKS = {
@@ -61,6 +62,11 @@ const PEAKS = {
   },
 };
 
+// Chrome lets go of the loudspeakers' clock when a page has played nothing but silence for half a minute. The clock
+// it uses instead skips time whenever the computer is busy, and that sound is lost. A signal far too faint to hear
+// (one ten-millionth of full volume) keeps the real clock running.
+function keepClock(ctx) { const k = ctx.createConstantSource(); k.offset.value = 1e-7; k.connect(ctx.destination); k.start(); return k; }
+
 // The 16 kHz stream feeds: the voice buffer, the waveform, the level meter, the offline engine and Gemini.
 const ANALYSIS = {
   ctx: null, node: null, src: null, listeners: new Set(), paused: false, peaks: false, level: 0, lastVoice: 0, rate: 16000,
@@ -76,7 +82,7 @@ const ANALYSIS = {
     this.node = new AudioWorkletNode(ctx, 'kl-a', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit' });
     this.node.port.onmessage = (e) => this.onChunk(e.data);
     const mute = ctx.createGain(); mute.gain.value = 0;
-    this.src.connect(this.node); this.node.connect(mute); mute.connect(ctx.destination);
+    this.src.connect(this.node); this.node.connect(mute); mute.connect(ctx.destination); keepClock(ctx);
     this.peaks = !!peaks; this.paused = false;
   },
   resample(f) { // only used if the browser refused a 16 kHz context
@@ -165,7 +171,7 @@ class MicRecorder {
       this.node = new AudioWorkletNode(ctx, 'kl-pcm', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit' });
       this.node.port.onmessage = (ev) => this.onPCM(ev.data);
       const mute = ctx.createGain(); mute.gain.value = 0;
-      this.src.connect(this.node); this.node.connect(mute); mute.connect(ctx.destination);
+      this.src.connect(this.node); this.node.connect(mute); mute.connect(ctx.destination); keepClock(ctx);
       this.fmt = 'mp3';
       if (!S.audio.includes('audio.mp3')) S.audio.push('audio.mp3');
       this.timer = setInterval(() => this.up.flush(), 4000);
@@ -249,10 +255,10 @@ async function startRec() {
   try { await REC.mic.start(); } catch (e) { console.warn(e); toast('অডিও রেকর্ড শুরু করা যায়নি, শুধু লেখা চলবে', 'warn'); }
   const withPeaks = CFG.recordAudio && REC.mic.fmt === 'mp3';
   if (withPeaks) PEAKS.padTo(Math.round((S.dur || 0) * 10));
-  try { await ANALYSIS.start(REC.stream, { peaks: withPeaks }); } catch (e) { console.warn('analysis', e); }
+  try { await ANALYSIS.start(REC.stream, { peaks: withPeaks }); } catch (e) { console.warn('analysis', e); if (ENG.chrome instanceof ChromeEngine) ENG.chrome = new ChromeTrackEngine(H); }   // no sound for the page: Chrome listens by itself
   if (S.mode !== 'file' || !S.segs.length) S.mode = 'mic';
   CLOCK.set(S.dur || 0); CLOCK.start(); REC.m0 = CLOCK.now(); REC.toldQuiet = false;
-  REC.state = 'recording'; REC.p0 = LAST_P1 = RING.pos;
+  REC.state = 'recording'; REC.p0 = LAST_P1 = RING.pos; REC.c0 = CLOCK.now();
   engineStart(micEngineOpts());
   if (mixedInput() && ENGINE === ENG.claude) toast('Claude ডিকটেশন শুধু ল্যাপটপের মাইকে আপনার কথা শোনে। অন্যদের কথাও লিখতে Chrome বা অফলাইন বাছুন।', 'warn', [], 12000);
   REC.peaksTimer = setInterval(() => { if (PEAKS.dirty) PEAKS.save(); }, 60000);
@@ -267,7 +273,7 @@ function pauseRec() {
 function resumeRec() {
   if (REC.state !== 'paused') return;
   if (REC.mic) REC.mic.resume();
-  ANALYSIS.resume(); CLOCK.start(); REC.state = 'recording'; REC.p0 = LAST_P1 = RING.pos;
+  ANALYSIS.resume(); CLOCK.start(); REC.state = 'recording'; REC.p0 = LAST_P1 = RING.pos; REC.c0 = CLOCK.now();
   engineStart(micEngineOpts());
   wakeLock(true); renderRec(); heartbeat();
 }
@@ -284,7 +290,7 @@ async function stopRec() {
   clearInterval(REC.peaksTimer);
   const mic = REC.mic; REC.mic = null;
   try { if (mic) await mic.stop(); } catch (e) { console.warn(e); }
-  await ENG.local.drained(6000);   // the offline engine finishes the last words
+  await Promise.all([ENG.local.drained(6000), ENG.chrome.drained && ENG.chrome.drained(7000)]);   // the last words are still being written
   await ANALYSIS.stop();
   if (REC.stream) REC.stream.getTracks().forEach((t) => t.stop());
   REC.stream = null; REC.state = 'idle'; endMeeting();
@@ -294,7 +300,7 @@ async function stopRec() {
   const acts = [];
   const spoken = S.segs.some((g) => g.src !== 'mark');
   if (spoken) acts.push({ label: 'Word-এ সেভ', fn: saveWord });
-  else if (playerSource() && OFFLINE_OK && isBnLang(S.lang)) acts.push({ label: 'লেখা বানান', fn: textFromRecording });
+  else if (playerSource() && (canChromeFile() || (OFFLINE_OK && isBnLang(S.lang)))) acts.push({ label: 'লেখা বানান', fn: textFromRecording });
   if (!SERVER && mic && mic.up && mic.up.mem.length) acts.push({ label: 'অডিও ডাউনলোড', fn: () => downloadBlob(new Blob(mic.up.mem, { type: mic.fmt === 'mp3' ? 'audio/mpeg' : 'audio/webm' }), fileBase() + '.' + (mic.fmt || 'webm')) });
   toast(SERVER ? (spoken ? 'রেকর্ডিং শেষ। অডিও ও লেখা সেভ হয়েছে।' : 'রেকর্ডিং শেষ। অডিও সেভ হয়েছে।') : 'রেকর্ডিং শেষ।', 'ok', acts);
   autoRegroup();
@@ -369,23 +375,14 @@ function pickFile() {
   if (REC.state !== 'idle' || FAST.on) { toast('আগে চলতি কাজটি শেষ করুন', 'warn'); return; }
   $('#filePick').click();
 }
-// Ask how to write the file down: fast and offline, or by playing it to Chrome / Gemini.
 async function openFile(file) {
-  const online = wantGemini() ? 'Gemini' : 'Chrome', canPlay = wantGemini() || chromeSpeech(), bn = isBnLang(S.lang);
-  if (!OFFLINE_OK && !canPlay) { browserProblem('no-sr'); return; }
+  if (!OFFLINE_OK && !wantGemini() && !chromeSpeech()) { browserProblem('no-sr'); return; }
   const busy = !!(S.segs.length || S.id), named = S.speakers.some((p) => !p.auto && S.segs.length);
-  const opt = (v, on, title, sub) => h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'fmode', value: v, checked: on }), h('span', null, h('b', null, title), h('small', null, sub)));
-  const both = OFFLINE_OK && canPlay;
-  const el = h('div', { style: 'margin-top:6px' },
-    OFFLINE_OK ? opt('fast', bn || !canPlay, 'দ্রুত, অফলাইনে (শুধু বাংলা)', 'এক ঘণ্টার অডিও কয়েক মিনিটে। কিছুই ইন্টারনেটে যায় না।') : null,
-    canPlay ? opt('play', !(OFFLINE_OK && bn), `${online} দিয়ে, শুনে শুনে`, 'এক ঘণ্টার অডিওতে এক ঘণ্টা লাগে। ইন্টারনেট লাগে। বাংলা ও English।') : null);
-  const r = await ask({
-    title: 'অডিও থেকে লেখা', text: `“${file.name}”` + (busy ? '। লেখা হবে নতুন একটি কাজে, এখনকারটি লাইব্রেরিতে থাকবে।' : ''),
-    extra: { el, get: () => (el.querySelector('input:checked') || {}).value }, ok: 'শুরু করুন', check: named ? 'আমার দেওয়া নামগুলো রেখে দিন' : null, checked: true,
-  });
-  if (!r.ok) return;
+  const r = await askWay({ title: 'অডিও থেকে লেখা', text: `“${file.name}”` + (busy ? '। লেখা হবে নতুন একটি কাজে, এখনকারটি লাইব্রেরিতে থাকবে।' : ''), ok: 'শুরু করুন', check: named ? 'আমার দেওয়া নামগুলো রেখে দিন' : null, play: true });
+  if (!r) return;
   if (busy) await startNewSession(r.checked);
-  if (r.extra === 'fast') { await fastFile(file); return; }
+  if (r.way !== 'play') { await fastFile(file, r); return; }
+  S.lang = r.lang; renderLang();
   closeFile(true);
   pausePlayer();
   S.mode = 'file'; S.source = file.name;
@@ -460,7 +457,7 @@ async function filePlay() {
 function filePause() {
   FILE.autoPaused = false;
   if (FILE.audio) FILE.audio.pause();
-  engineStop(); FILE.playing = false;
+  engineStop(); ANALYSIS.pause(); FILE.playing = false;   // silence between two parts would shift the times
   S.dur = Math.max(S.dur || 0, FILE.audio ? FILE.audio.currentTime : 0);
   wakeLock(false); renderFile(); renderRec(); touch(300); setMeter(0);
 }
@@ -485,7 +482,7 @@ function renderFile() {
     $('#fname').textContent = FAST.name;
     $('#fProg i').style.width = (k * 100).toFixed(1) + '%';
     const spent = (Date.now() - FAST.t0) / 1000, left = k > 0.02 && spent > 4 ? spent * (1 - k) / k : 0;
-    $('#fTime').textContent = FAST.dur ? toBn(Math.round(k * 100)) + '%' + (left ? ', বাকি প্রায় ' + durWords(Math.max(5, Math.round(left / 5) * 5)) : '') : bnTime(FAST.pos) + ' লেখা হয়েছে';
+    $('#fTime').textContent = FAST.note ? FAST.note + '…' : FAST.dur ? toBn(Math.round(k * 100)) + '%' + (left ? ', বাকি প্রায় ' + durWords(Math.max(5, Math.round(left / 5) * 5)) : '') : bnTime(FAST.pos) + ' লেখা হয়েছে';
     return;
   }
   const d = isFinite(a.duration) ? a.duration : 0;

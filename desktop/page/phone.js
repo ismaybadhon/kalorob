@@ -165,14 +165,13 @@ class Cap extends AudioWorkletProcessor {
 }
 registerProcessor('kl-mix', Mix); registerProcessor('kl-cap', Cap);`;
 let _mixURL = null;
-const mixWorkletURL = () => _mixURL || (_mixURL = URL.createObjectURL(new Blob([MIX_WORKLET], { type: 'application/javascript' })));
+const mixWorkletURL = () => _mixURL || (_mixURL = moduleURL(MIX_WORKLET));
 const toAsciiDigits = (s) => String(s || '').replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d))).replace(/[^0-9.]/g, '');
-const chromeMajor = () => { const m = navigator.userAgent.match(/Chrome\/(\d+)/); return m ? +m[1] : 0; };
 const MAX_PHONES = 6;
 
 /* ---------- the mixer: one audio graph shared by all sources ---------- */
 const MIX = {
-  ctx: null, node: null, dest: null, rate: 48000, FR: 480, active: null, switches: 0, stats: new Map(),
+  ctx: null, node: null, dest: null, keep: null, rate: 48000, FR: 480, active: null, switches: 0, stats: new Map(),
   hist: new Map(), lastEst: 0, joined: new Map(), shifts: new Map(), building: null, sysTalk: false, echo: 0, sides: [],
   ensure() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return Promise.resolve(); }
@@ -195,8 +194,11 @@ const MIX = {
     }
     return this.building;
   },
-  add(id) { if (!this.node) return; this.node.port.postMessage({ cmd: 'add', id }); this.joined.set(id, Date.now()); this.hist.delete(id); this.shifts.set(id, 0); },
-  del(id) { if (this.node) this.node.port.postMessage({ cmd: 'del', id }); this.joined.delete(id); this.hist.delete(id); this.stats.delete(id); this.shifts.delete(id); },
+  add(id) { if (!this.node) return; this.node.port.postMessage({ cmd: 'add', id }); this.joined.set(id, Date.now()); this.hist.delete(id); this.shifts.set(id, 0); this.clock(); },
+  del(id) { if (this.node) this.node.port.postMessage({ cmd: 'del', id }); this.joined.delete(id); this.hist.delete(id); this.stats.delete(id); this.shifts.delete(id); this.clock(); },
+  clock() { // the real clock, but only while something is connected: it keeps the computer awake
+    if (this.joined.size && !this.keep) this.keep = keepClock(this.ctx); else if (!this.joined.size && this.keep) { this.keep.stop(); this.keep.disconnect(); this.keep = null; }
+  },
   reset(id) { if (this.node) this.node.port.postMessage({ cmd: 'reset', id }); this.hist.delete(id); },
   push(id, p, e, n, q, g) { if (this.node) this.node.port.postMessage({ cmd: 'b', id, p, e, n, q, g }, [p.buffer]); },
   shift(id, n) { if (this.node && n) { this.node.port.postMessage({ cmd: 'shift', id, n }); this.shifts.set(id, (this.shifts.get(id) || 0) + n); } },
@@ -294,6 +296,34 @@ const MIX = {
   },
 };
 
+/* ---------- sound from Kalorob.exe ----------
+   Over a WebSocket: some virus scanners hold back the first five seconds of an ordinary answer that has no end, and
+   Chrome allows only six such answers at a time. If a WebSocket cannot be opened, an ordinary answer has to do.
+   Gives what fetch() gives, as far as it is used here. */
+let noSocket = false;
+function openSound(path, signal) {
+  const plain = () => fetch(path, { headers: { 'X-KL-Token': TOKEN }, signal, cache: 'no-store' });
+  if (noSocket) return plain();
+  return new Promise((res, rej) => {
+    const ws = new WebSocket(`ws://${location.host}${path}${path.includes('?') ? '&' : '?'}t=${TOKEN}`), q = [];
+    ws.binaryType = 'arraybuffer';
+    let wake = null, over = false, told = false;
+    const give = () => { if (wake && (q.length || over)) { const w = wake; wake = null; w(q.length ? { value: q.shift(), done: false } : { value: undefined, done: true }); } };
+    const instead = () => { if (told) return; told = true; clearTimeout(late); try { ws.close(); } catch { /* ignore */ } if (signal.aborted) rej(new Error('aborted')); else plain().then((r) => { noSocket = true; res(r); }, rej); };
+    const late = setTimeout(() => { if (ws.readyState !== 1) instead(); }, 3000);
+    ws.onmessage = (e) => {
+      if (typeof e.data !== 'string') { q.push(new Uint8Array(e.data)); give(); return; }
+      if (told) return; told = true; clearTimeout(late);
+      const m = safeJSON(e.data) || { status: 502, info: {} };
+      res({ ok: m.status === 200, status: m.status, headers: { get: (k) => m.info[k] || null }, json: async () => m.info,
+        body: { getReader: () => ({ read: () => new Promise((r) => { wake = r; give(); }), cancel: async () => ws.close() }) } });
+    };
+    ws.onclose = () => { over = true; give(); if (!told) { if (ws.opened) { told = true; clearTimeout(late); rej(new Error('closed')); } else instead(); } };
+    ws.onopen = () => { ws.opened = true; };
+    signal.addEventListener('abort', () => { over = true; q.length = 0; ws.close(); give(); if (!told) { told = true; clearTimeout(late); rej(new Error('aborted')); } });
+  });
+}
+
 /* ---------- one connected phone ---------- */
 class PhoneLink {
   constructor(dev) {
@@ -327,7 +357,7 @@ class PhoneLink {
       let resp = null;
       try {
         const q = `ip=${enc(d.ip)}&port=${d.port}&code=${enc(d.code)}&from=${resume ? this.next : -1}&session=${enc(resume ? this.session : '')}`;
-        resp = await fetch('/api/phone/stream?' + q, { headers: { 'X-KL-Token': TOKEN }, signal: ctrl.signal, cache: 'no-store' });
+        resp = await openSound('/api/phone/stream?' + q, ctrl.signal);
       } catch { resp = null; }
       if (gen !== this.gen || !this.want) { try { ctrl.abort(); } catch { /* ignore */ } return; }
       if (resp && (resp.status === 403 || resp.status === 429)) {
@@ -424,7 +454,7 @@ class SystemLink extends PhoneLink {
     while (this.want && gen === this.gen) {
       const ctrl = new AbortController(); this.ctrl = ctrl;
       let resp = null;
-      try { resp = await fetch('/api/system/stream', { headers: { 'X-KL-Token': TOKEN }, signal: ctrl.signal, cache: 'no-store' }); } catch { resp = null; }
+      try { resp = await openSound('/api/system/stream', ctrl.signal); } catch { resp = null; }
       if (gen !== this.gen || !this.want) { try { ctrl.abort(); } catch { /* ignore */ } return; }
       if (!resp || !resp.ok || !resp.body) {
         if (!this.everLive) { this.fail('system'); return; }
@@ -485,7 +515,9 @@ function pushBlock(src, p, keep) {
   if (src.id === 'system') { src.noise = Math.max(-90, src.noise); if (e > -55) src.heard = Date.now(); }
   const g = src.raw && !keep && CFG.autoGain !== false ? src.agc.run(p, rms) : 1;
   src.level = src.level * 0.85 + rms * g * 0.15;
-  MIX.push(src.id, p, e, src.noise, !keep && e < Math.max(src.raw ? -62 : -44, src.noise + 7), g);
+  // A pause is what comes close to the quietest moment of the last seconds. Only pauses may be shortened (see "max" in the mixer).
+  const f = src.floor || (src.floor = { n: 0, a: 0, b: 0 }); if (f.n++ % 300 === 0) { f.b = f.n > 1 ? f.a : e; f.a = e; } else if (e < f.a) f.a = e;
+  MIX.push(src.id, p, e, src.noise, !keep && e < Math.max(src.raw ? -62 : -44, Math.min(f.a, f.b) + 5), g);
 }
 
 /* ---------- the laptop microphone as one more source (optional) ---------- */

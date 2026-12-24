@@ -3,81 +3,6 @@
 /* =====================================================================
    Speech engines
    ===================================================================== */
-// 1) Chrome's built-in speech service (free, no key) with auto-restart.
-class ChromeEngine {
-  constructor(handlers) {
-    this.h = handlers; this.want = false; this.sr = null; this.track = null; this.lang = 'bn-BD';
-    this.timer = 0; this.lastEvent = 0; this.startedAt = 0; this.err = null; this.interim = ''; this.fails = 0; this.fileMode = false;
-  }
-  get active() { return this.want; }
-  get label() { return 'Chrome'; }
-  start(lang, opts = {}) {
-    this.lang = lang; this.track = opts.track || null; this.fileMode = !!opts.fileMode; this.strict = !!opts.strict; this.want = true; this.fails = 0;
-    if (this.sr) this.restart(); else this.spawn();
-  }
-  stop() {
-    this.want = false; clearTimeout(this.timer); this.timer = 0;
-    if (this.sr) { try { this.sr.stop(); } catch { /* ignore */ } }
-  }
-  restart() {
-    if (!this.sr) { this.spawn(); return; }
-    try { this.sr.stop(); } catch { this.sr = null; this.spawn(); }
-  }
-  kick() { this.restart(); }
-  spawnIfIdle() { if (this.want && !this.sr && !this.timer) this.spawn(); }
-  setLang(lang) { this.lang = lang; if (this.want) this.restart(); }
-  spawn() {
-    clearTimeout(this.timer); this.timer = 0;
-    if (!this.want || !SR || this.sr) return;
-    const sr = new SR();
-    sr.lang = this.lang; sr.continuous = true; sr.interimResults = true; sr.maxAlternatives = 1;
-    this.err = null; this.interim = ''; this.startedAt = Date.now(); this.lastEvent = Date.now();
-    sr.onstart = () => this.h.onState('listening');
-    sr.onaudiostart = () => { this.lastEvent = Date.now(); };
-    sr.onspeechstart = () => { this.lastEvent = Date.now(); };
-    sr.onresult = (e) => {
-      this.lastEvent = Date.now(); this.fails = 0;
-      let interim = '';
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const r = e.results[i], alt = r && r[0];
-        if (!alt) continue;
-        if (r.isFinal) { this.interim = ''; this.h.onFinal(alt.transcript); }
-        else interim += alt.transcript;
-      }
-      this.interim = interim;
-      this.h.onInterim(interim);
-    };
-    sr.onerror = (e) => {
-      this.err = e.error;
-      if (['not-allowed', 'service-not-allowed', 'language-not-supported', 'bad-grammar'].includes(e.error)) this.want = false;
-      this.h.onError(e.error, e.message || '');
-    };
-    sr.onend = () => {
-      if (this.interim.trim()) { const t = this.interim; this.interim = ''; this.h.onFinal(t); }
-      this.h.onInterim('');
-      if (this.sr === sr) this.sr = null;
-      if (!this.want) { this.h.onState('stopped'); return; }
-      let delay = 120;
-      if (this.err === 'network') { this.fails++; delay = Math.min(1000 * 2 ** Math.min(this.fails, 4), 15000); }
-      else if (this.err === 'audio-capture') { this.fails++; delay = 3000; }
-      else if (this.err && this.err !== 'no-speech' && this.err !== 'aborted') { this.fails++; delay = Math.min(600 * this.fails, 6000); }
-      this.h.onState('restarting', this.err);
-      this.timer = setTimeout(() => { this.timer = 0; this.spawn(); }, delay);
-    };
-    this.sr = sr;
-    try {
-      const tr = typeof this.track === 'function' ? this.track() : this.track;
-      if (tr) sr.start(tr); else sr.start();
-    } catch (err) {
-      console.warn('recognition start failed', err);
-      this.sr = null;
-      if (this.fileMode || this.strict) { this.want = false; this.h.onError('track-failed', String(err)); return; }
-      if (this.track) this.track = null; // fall back to the default microphone
-      this.timer = setTimeout(() => { this.timer = 0; this.spawn(); }, 800);
-    }
-  }
-}
-
 // 2) Google Gemini live transcription (optional, needs a free API key; adds punctuation & clean-up).
 function pcm16b64(f32) {
   const b = new Uint8Array(f32.length * 2), dv = new DataView(b.buffer);
@@ -205,6 +130,8 @@ let UTT = null;     // the sentence being spoken now: { t, spk, p0, manual }
 let LIVE = '';
 let LAST_P1 = 0;    // where the previous sentence ended in the 16 kHz buffer
 const nowSpk = () => CFG.spkMode === 'auto' && SPK_READY ? null : S.cur;   // null: the voice decides
+// The moment of the recording (in seconds) that belongs to a place in the 16 kHz buffer.
+const soundTime = (x) => Math.max(0, FILE.active ? clockNow() - (RING.pos - x) / 16000 * (FILE.audio.playbackRate || 1) : (REC.c0 || 0) + (x - (REC.p0 || 0)) / 16000);
 const H = {
   onInterim(text) {
     LIVE = text || '';
@@ -215,11 +142,11 @@ const H = {
     renderLive();
   },
   onFinal(text, at) {
-    if (at) { // the offline engine and Claude mode know exactly which stretch of the recording this is
-      const pos = RING.pos, t = (x) => Math.max(0, clockNow() - (pos - x) / 16000), u0 = UTT;
-      UTT = null; LIVE = ''; LAST_P1 = at.p1;
-      renderLive();
-      addSegment(text, t(at.p0), (u0 && u0.spk) || nowSpk(), 'mic', { te: t(at.p1), p0: at.p0, p1: at.p1, manual: !!(u0 && u0.manual) });
+    if (at) { // which stretch of the sound this is, is known
+      const u0 = at.late ? null : UTT, t0 = soundTime(at.p0), src = FILE.active ? 'file' : 'mic'; let spk = (u0 && u0.spk) || nowSpk();
+      if (at.late) { if (spk) for (const g of S.segs) if (g.spk && g.t <= t0) spk = g.spk; }   // a line that was mended belongs further up
+      else { UTT = null; LIVE = ''; LAST_P1 = at.p1; renderLive(); }
+      addSegment(text, t0, spk, src, { te: soundTime(at.p1), p0: at.p0, p1: at.p1, lang: at.lang, late: at.late, manual: !!(u0 && u0.manual) });
       return;
     }
     const lag = ENGINE === ENG.gemini ? 0.2 : 0.3;
@@ -237,9 +164,9 @@ const H = {
   onState(st) {
     if (st === 'listening') {
       if (!NETSW.off) note('engine', null);
-      if (FILE.autoPaused && FILE.active) { FILE.autoPaused = false; FILE.audio.play().catch(() => {}); }
+      if (FILE.autoPaused && FILE.active) { FILE.autoPaused = false; ANALYSIS.resume(); FILE.audio.play().catch(() => {}); }
     } else if (st === 'restarting') {
-      if (FILE.active && FILE.playing && !FILE.audio.paused && ENGINE === ENG.chrome) { FILE.audio.pause(); FILE.autoPaused = true; }
+      if (FILE.active && FILE.playing && !FILE.audio.paused && ENGINE === ENG.chrome) { FILE.audio.pause(); ANALYSIS.pause(); FILE.autoPaused = true; }
     }
     renderStatus();
   },
@@ -260,6 +187,10 @@ const H = {
       case 'audio-capture': if (goOffline('mic')) break; note('engine', 'err', 'মাইক্রোফোন পাওয়া যাচ্ছে না'); break;
       case 'not-allowed': micHelp(); break;
       case 'service-not-allowed': case 'language-not-supported': if (!goOffline('service')) browserProblem(code); break;
+      case 'feed-failed': // this Chrome does not take sound from the page: let it listen by itself
+        ENG.chrome = new ChromeTrackEngine(H);
+        if (REC.state === 'recording' || FILE.playing) { ENGINE = ENG.chrome; engineStart(FILE.active ? fileEngineOpts() : micEngineOpts(), true); }
+        break;
       case 'track-failed':
         if (FILE.active) { toast('এই Chrome-এ ফাইল চালিয়ে লেখা গেল না। Chrome আপডেট করে আবার চেষ্টা করুন।', 'err'); filePause(); }
         else if (OFFLINE_OK && isBnLang(S.lang) && REC.state === 'recording') { ENGINE = ENG.local; ENGINE.start(S.lang, { from: Math.max(LAST_P1, REC.p0 || 0) }); renderEngine(); toast('এই Chrome-এ ফোন বা মিটিংয়ের অডিও থেকে লেখা চলে না, তাই অফলাইন ইঞ্জিনে লেখা হচ্ছে। Chrome আপডেট করলে ঠিক হবে।', 'warn', [], 10000); }
@@ -278,7 +209,7 @@ const H = {
     renderStatus();
   },
 };
-const ENG = { chrome: new ChromeEngine(H), gemini: new GeminiEngine(H), local: new LocalEngine(H), claude: new ClaudeEngine(H) };
+const ENG = { chrome: canFeedChrome() ? new ChromeEngine(H) : new ChromeTrackEngine(H), gemini: new GeminiEngine(H), local: new LocalEngine(H), claude: new ClaudeEngine(H) };
 let ENGINE = ENG.chrome;
 function wantGemini() { return CFG.engine === 'gemini' && !!CFG.geminiKey; }
 // Is Chrome's own speech service usable here? (Edge has the function but not Bangla.)
@@ -360,7 +291,7 @@ const segById = (id) => S.segs.find((g) => g.id === id) || null;
 const prevSeg = (seg) => { const i = S.segs.indexOf(seg); for (let k = i - 1; k >= 0; k--) if (S.segs[k].src !== 'mark') return S.segs[k]; return null; };
 
 function addSegment(raw, t, spk, src, extra = {}) {
-  const lang = S.lang;
+  const lang = extra.lang || S.lang;
   const text = src === 'typed' || src === 'mark' ? bnForm(raw).trim() : polish(raw, lang);
   if (!text) return null;
   const seg = { id: S.seq++, t: Math.round((t || 0) * 10) / 10, te: Math.round((extra.te || t || 0) * 10) / 10, spk: spk || null, text, src, lang };
@@ -370,7 +301,7 @@ function addSegment(raw, t, spk, src, extra = {}) {
   const auto = (src === 'mic' || src === 'file') && SPK_READY && extra.p0 != null;
   if (auto && CFG.spkMode === 'auto' && !seg.manual) seg.pend = true;
   let at = S.segs.length;
-  if (src === 'mic') while (at > 0 && S.segs[at - 1].t > seg.t + 0.3) at--;
+  if (src === 'mic' || extra.late) while (at > 0 && S.segs[at - 1].t > seg.t + 0.3) at--;
   S.segs.splice(at, 0, seg);
   if (!FILE.active && !FAST.on) S.dur = Math.max(S.dur || 0, CLOCK.now());
   appendRow(seg);
@@ -601,7 +532,7 @@ async function requestEmbed(seg, p0, p1, ready) {
   const pcm = ready || RING.slice(p0, p1);
   if (!pcm) { finishAssign(seg, null, 0); return; }
   try {
-    const r = await api('/api/embed', { method: 'POST', body: pcm.buffer, timeout: 15000 });
+    const r = await api(FAST.on ? '/api/embed?fast=1' : '/api/embed', { method: 'POST', body: pcm.buffer, timeout: 30000 });
     if (r && r.emb) {
       const v = Float32Array.from(r.emb);
       seg.emb = qEmb(v); seg.vd = r.voiced;

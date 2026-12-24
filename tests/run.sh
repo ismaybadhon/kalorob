@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-FileCopyrightText: 2026 Md Ismay Azam Badhon
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Runs the end-to-end tests on Linux: tests/run.sh [basic engines updates meeting guards phone phone_restart phones3 speakers old]
+# Runs the end-to-end tests on Linux: tests/run.sh [basic engines chrome page_only updates meeting guards phone phone_restart phones3 speakers old]
 # Before: npm install, npm run build:dev, the engine folder with the Linux libraries (scripts/make_engine.sh --linux) and,
 # for all but "updates" and "old", the test voices (tests/audio/README.md). Google Chrome must be installed.
 set -uo pipefail
@@ -14,8 +14,9 @@ serve() { # serve NAME [VAR=value …]: the program with an empty data folder
 }
 phone() { java -cp "$ROOT/android/build-test" app.kothalipi.mic.FakePhone audio/talk16_48k.wav 4821 "Galaxy A15 (test)" fake0001 0 >"$TMP/fakephone.log" 2>&1 & PIDS+=($!); sleep 1.5; }
 run() { echo "== $*"; if [[ $1 = *=* ]]; then env "$1" node "$2"; else node "$1"; fi || BAD=$((BAD + 1)); }
-for t in "${@:-basic engines updates meeting guards phone phone_restart phones3 speakers old}"; do for t in $t; do case $t in
-  basic|engines|speakers) serve "$t"; DATA="$TMP/$t" run "$t.js" ;;
+for t in "${@:-basic engines chrome page_only updates meeting guards phone phone_restart phones3 speakers old}"; do for t in $t; do case $t in
+  basic|engines|chrome|speakers) serve "$t"; DATA="$TMP/$t" run "$t.js" ;;
+  page_only) run page_only.js ;;
   updates) serve updates KL_RELEASE_BASE=http://127.0.0.1:47999/; run updates.js ;;
   meeting) for m in meet_mic.wav meet_echo.wav; do serve "meeting-$m" KL_FAKE_SYSTEM="$PWD/audio/meet_sys.wav"; run "MIC=$m" meeting.js; done ;;
   guards) serve guards KL_FAKE_SYSTEM="$PWD/audio/meet_sys.wav"; run guards.js ;;

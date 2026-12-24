@@ -24,6 +24,10 @@ func shellOpen(target string) error {
 
 func openFolder(dir string) error { return shellOpen(dir) }
 
+func quietly(f func()) { f() }
+
+func fullSpeed() {}
+
 func revealInFolder(path string) error { return shellOpen(filepath.Dir(path)) }
 
 func openApp(u string) {

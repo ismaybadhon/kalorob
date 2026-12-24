@@ -35,7 +35,7 @@ func handleStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, out)
 }
 
-// handleEmbed: body = 16 kHz mono 16-bit little-endian PCM of one transcript line.
+// handleEmbed: body = 16 kHz mono 16-bit little-endian PCM of one transcript line. ?fast=1: it comes from a file.
 func handleEmbed(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		writeErr(w, errBad)
@@ -66,7 +66,7 @@ func handleEmbed(w http.ResponseWriter, r *http.Request) {
 	for i := 0; i < n; i++ {
 		pcm[i] = float32(int16(binary.LittleEndian.Uint16(b[2*i:]))) / 32768
 	}
-	emb, dur, err := e.Embed(pcm)
+	emb, dur, err := e.Embed(pcm, r.URL.Query().Get("fast") == "1")
 	if err != nil {
 		writeJSON(w, 200, map[string]any{"error": err.Error(), "voiced": math.Round(dur*100) / 100})
 		return

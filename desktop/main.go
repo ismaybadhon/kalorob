@@ -93,6 +93,7 @@ func main() {
 		return
 	}
 	listenPort = port
+	fullSpeed()
 	engineDir := findEngineDir(*engineFlag)
 	findASR(engineDir)
 	go loadSpeakerEngine(engineDir)

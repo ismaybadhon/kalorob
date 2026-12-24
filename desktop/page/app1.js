@@ -14,7 +14,19 @@ const COLORS = ['#0b7a62', '#b4531b', '#6a3fc0', '#0a6fae', '#b02a6b', '#8a6400'
 const BN_DIGITS = '০১২৩৪৫৬৭৮৯';
 const toBn = (v) => String(v).replace(/[0-9]/g, (d) => BN_DIGITS[d]);
 const enc = encodeURIComponent;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// While the window is minimised a page's own timers may run only once a minute; those of a worker keep their time.
+const TICKS = { on: new Map(), n: 0, w: null };
+try {
+  TICKS.w = new Worker(URL.createObjectURL(new Blob(['const T = new Map(); onmessage = ({ data: [id, ms, again] }) => { if (ms < 0) { clearInterval(T.get(id)); T.delete(id); } else if (again) T.set(id, setInterval(() => postMessage(id), ms)); else setTimeout(() => postMessage(id), ms); };'], { type: 'text/javascript' })));
+  TICKS.w.onmessage = ({ data: id }) => { const t = TICKS.on.get(id); if (!t) return; if (!t.again) TICKS.on.delete(id); t.fn(); };
+} catch (e) { console.warn('no worker for the timers', e); }
+function every(ms, fn) { // gives a function that ends it
+  const id = ++TICKS.n, own = setInterval(fn, Math.max(ms, 250)); TICKS.on.set(id, { fn, again: true }); if (TICKS.w) TICKS.w.postMessage([id, ms, true]);
+  return () => { clearInterval(own); TICKS.on.delete(id); if (TICKS.w) TICKS.w.postMessage([id, -1]); };
+}
+const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); if (TICKS.w && ms > 0) { const id = ++TICKS.n; TICKS.on.set(id, { fn: r }); TICKS.w.postMessage([id, ms]); } });
+// A piece of code for the sound thread. A page opened from the disk may not load it from a blob: address, only from a data: one.
+const moduleURL = (src) => (location.protocol === 'file:' ? 'data:text/javascript,' + encodeURIComponent(src) : URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
 const safeJSON = (s) => { try { return JSON.parse(s); } catch { return null; } };
 const GEMINI_WS = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent';
 
@@ -117,11 +129,9 @@ function clockText(el, txt) {
 }
 const bnTime = (sec) => toBn(fmtShort(sec));
 function durWords(sec) {
-  sec = Math.round(sec || 0);
-  const hh = Math.floor(sec / 3600), mm = Math.floor((sec % 3600) / 60);
-  if (hh) return toBn(hh) + ' ঘণ্টা' + (mm ? ' ' + toBn(mm) + ' মিনিট' : '');
-  if (mm) return toBn(mm) + ' মিনিট';
-  return toBn(sec) + ' সেকেন্ড';
+  sec = Math.round(sec || 0); if (sec < 60) return toBn(sec) + ' সেকেন্ড';
+  const m = Math.round(sec / 60), hh = Math.floor(m / 60), mm = m % 60;
+  return [hh && toBn(hh) + ' ঘণ্টা', mm && toBn(mm) + ' মিনিট'].filter(Boolean).join(' ');
 }
 const bnOf = (w) => (w.endsWith('ঘণ্টা') ? w + 'র' : w + 'ের');       // ২ মিনিটের
 const bnIn = (w) => (w.endsWith('ঘণ্টা') ? w + 'য়' : w + 'ে');         // ২ মিনিটে

@@ -213,60 +213,59 @@ func handlePhoneStream(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, errBad)
 		return
 	}
-	d := net.Dialer{Timeout: 4 * time.Second}
-	c, err := d.DialContext(r.Context(), "tcp4", addr)
+	s, err := openSound(w, r)
 	if err != nil {
-		writeJSON(w, 502, map[string]string{"error": "unreachable"})
+		return
+	}
+	defer s.close()
+	d := net.Dialer{Timeout: 4 * time.Second}
+	c, err := d.DialContext(s.ctx, "tcp4", addr)
+	if err != nil {
+		s.fail(502, "unreachable")
 		return
 	}
 	defer c.Close()
-	go func() { <-r.Context().Done(); c.Close() }()
+	go func() { <-s.ctx.Done(); c.Close() }()
 	_ = c.SetDeadline(time.Now().Add(6 * time.Second))
 	req := fmt.Sprintf("GET /audio?code=%s&from=%d&session=%s&raw=1 HTTP/1.1\r\nHost: %s\r\nX-KL-Host: %s\r\nConnection: close\r\n\r\n",
 		code, from, sess, addr, hostLabel())
 	if _, err := io.WriteString(c, req); err != nil {
-		writeJSON(w, 502, map[string]string{"error": "unreachable"})
+		s.fail(502, "unreachable")
 		return
 	}
 	br := bufio.NewReaderSize(c, 32*1024)
 	resp, err := http.ReadResponse(br, nil)
 	if err != nil {
-		writeJSON(w, 502, map[string]string{"error": "no-answer"})
+		s.fail(502, "no-answer")
 		return
 	}
 	defer resp.Body.Close()
 	switch resp.StatusCode {
 	case 200:
 	case 403:
-		writeJSON(w, 403, map[string]string{"error": "code"})
+		s.fail(403, "code")
 		return
 	case 429:
-		writeJSON(w, 429, map[string]string{"error": "locked"})
+		s.fail(429, "locked")
 		return
 	default:
-		writeJSON(w, 502, map[string]string{"error": "phone-" + strconv.Itoa(resp.StatusCode)})
+		s.fail(502, "phone-"+strconv.Itoa(resp.StatusCode))
 		return
 	}
-	h := w.Header()
-	h.Set("Content-Type", "application/octet-stream")
+	info := map[string]string{}
 	for _, k := range []string{"X-KL-Rate", "X-KL-From", "X-KL-Session", "X-KL-Name", "X-KL-Raw"} {
-		h.Set(k, resp.Header.Get(k))
+		info[k] = resp.Header.Get(k)
 	}
-	w.WriteHeader(200)
-	fl, _ := w.(http.Flusher)
-	if fl != nil {
-		fl.Flush()
+	if s.start(info) != nil {
+		return
 	}
 	buf := make([]byte, 16*1024)
 	for {
 		_ = c.SetReadDeadline(time.Now().Add(4 * time.Second))
 		n, rerr := resp.Body.Read(buf)
 		if n > 0 {
-			if _, werr := w.Write(buf[:n]); werr != nil {
+			if s.write(buf[:n]) != nil {
 				return
-			}
-			if fl != nil {
-				fl.Flush()
 			}
 			beat()
 		}

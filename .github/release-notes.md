@@ -12,6 +12,9 @@ The first time, Windows warns in blue because the program is not signed: *More i
 **New in 3.2 / নতুন**
 
 - Online meetings: Zoom, Google Meet, Teams. The other side and your side are both written down, without a bot in the call. / অনলাইন মিটিংও লেখা যায়, কোনো বট ছাড়া।
+- Chrome's text no longer stops after half a minute, and a sentence that Chrome forgets is asked for again. / Chrome-এর লেখা আর আধ মিনিট পর থেমে যায় না, কোনো বাক্য বাদ পড়লে আবার চেয়ে নেওয়া হয়।
+- Audio files can also be written down with Chrome, in English too. / অডিও ফাইল থেকে English লেখাও হয়।
+- On Windows 11 the offline engine is about five times faster. / Windows 11-এ অফলাইন লেখা প্রায় পাঁচ গুণ দ্রুত।
 - If the headset is unplugged during a recording, Kalorob says so and goes on with another microphone.
 - A laptop that slept no longer ends the program.
 - With "অফলাইন" chosen, translation stays off unless you agree again.

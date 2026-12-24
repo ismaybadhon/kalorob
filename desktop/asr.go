@@ -148,13 +148,7 @@ func newASR(dir string) (*asrEngine, error) {
 		e.keep = append(e.keep, b)
 		return ptrOf(b)
 	}
-	threads := int32(runtime.NumCPU() / 2)
-	if threads < 1 {
-		threads = 1
-	}
-	if threads > 3 {
-		threads = 3
-	}
+	threads := int32(min(2, max(1, runtime.NumCPU()/2))) // measured: a third one makes it slower
 	e.cfg = &cAsrCfg{
 		sampleRate: asrRate, featureDim: 80,
 		encoder:    str(asciiPath(filepath.Join(dir, "encoder.int8.onnx"))),
